@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gingham — a fast table view for Swift: AppKit, UIKit, SwiftUI</title>
+<meta name="description" content="A table view for the Mac, iPad and iPhone with NSTableView’s API, drawn by the GPU: a million live rows at 120 frames a second. Free up to 10,000 rows a table.">
+<link rel="canonical" href="https://digitalglobeby.github.io/Gingham/">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8e5fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#3a327f">
+<meta name="author" content="Dalis Polikhranidi">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Gingham">
+<meta property="og:url" content="https://digitalglobeby.github.io/Gingham/">
+<meta property="og:title" content="I needed a Mac table for a million live rows, so I wrote one">
+<meta property="og:description" content="A table view for the Mac, iPad and iPhone with NSTableView’s API, drawn by the GPU: a million live rows at 120 frames a second. Free up to 10,000 rows a table.">
+<meta property="og:image" content="https://digitalglobeby.github.io/Gingham/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Gingham: a fast table view for the Mac, iPad and iPhone. 1,000,000 live rows at 120 frames a second.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="I needed a Mac table for a million live rows, so I wrote one">
+<meta name="twitter:description" content="A table view for the Mac, iPad and iPhone with NSTableView’s API, drawn by the GPU: a million live rows at 120 frames a second. Free up to 10,000 rows a table.">
+<meta name="twitter:image" content="https://digitalglobeby.github.io/Gingham/og-image.jpg">
+<meta name="twitter:image:alt" content="Gingham: a fast table view for the Mac, iPad and iPhone. 1,000,000 live rows at 120 frames a second.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Gingham",
+  "description": "A table view for the Mac, iPad and iPhone with NSTableView’s API, drawn by the GPU: a million live rows at 120 frames a second. Free up to 10,000 rows a table.",
+  "url": "https://digitalglobeby.github.io/Gingham/",
+  "image": "https://digitalglobeby.github.io/Gingham/og-image.jpg",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "Swift package",
+  "operatingSystem": "macOS 14, iOS 17",
+  "softwareVersion": "1.2.1",
+  "softwareRequirements": "Swift 6.2, Xcode 26; macOS 14 on Apple silicon; iOS and iPadOS 17",
+  "downloadUrl": "https://github.com/digitalglobeby/Gingham",
+  "softwareHelp": "https://digitalglobeby.github.io/Gingham/docs/",
+  "author": { "@type": "Organization", "name": "Digital Globe (Dalis Polikhranidi)", "email": "d.polikhranidi+gingham@gmail.com", "sameAs": ["https://t.me/d_polikhranidi"] },
+  "offers": [
+    { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "description": "Any use, commercial too, up to 10,000 rows a table" },
+    { "@type": "Offer", "name": "Indie", "price": "199", "priceCurrency": "USD", "description": "Per developer, per major version: a solo developer, or a company with less than $250,000 a year in revenue" },
+    { "@type": "Offer", "name": "Business", "price": "599", "priceCurrency": "USD", "description": "Per developer, per major version: any company" }
+  ]
+}
+</script>
+<style>
+/* Layout: one left-aligned container. Text keeps a ~70-character measure; on wide screens the
+   column to its right carries the source of every number (margin notes), and figures span both. */
+:root {
+  color-scheme: light dark;
+
+  /* Light theme */
+  --bg: #f9f8fe;
+  --backdrop-a: #e8e5fb;
+  --backdrop-b: #f9f8fe;
+  --surface: #ffffff;
+  --surface-2: #f2f0fc;
+  --ink: #1b1650;
+  --ink-strong: #120e3d;
+  --ink-2: #433e7a;
+  --ink-3: #5c5791;
+  --line: #e4e1f5;
+  --line-2: #cdc8ec;
+  --link: #3b32b8;
+  --link-hover: #2e2799;
+  --btn: #3b32b8;
+  --btn-hover: #2e2799;
+  --btn-ink: #ffffff;
+  --focus: #3b32b8;
+  --data: #0a9fd0;          /* Gingham's marks */
+  --data-soft: rgba(10, 159, 208, 0.12);
+  --other: #aaa3dc;         /* the other tables' marks */
+  --track: #ebe8f8;
+  --tile-a: #14c3f0;
+  --tile-b: #3b32b8;
+  --check: rgba(59, 50, 184, 0.045);
+  --tint: rgba(59, 50, 184, 0.028);
+  --code-bg: #f3f1fc;
+  --code-type: #0b6c96;
+  --code-string: #b4380f;
+  --code-member: #6a3fd4;
+  --code-key: #a8306f;
+  --shadow: 0 1px 2px rgba(27, 22, 80, 0.06), 0 24px 60px -28px rgba(27, 22, 80, 0.35);
+  --logo-1: #2e2799;
+  --logo-2: #8e5cf7;
+  --logo-3: #14c3f0;
+  --logo-4: #3b32b8;
+  --logo-word: #1b1650;
+
+  /* Type */
+  --font-text: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Grid */
+  --measure: 40rem;
+  --note-gap: 3rem;
+  --note-w: 16rem;
+  --container: 46rem;
+  --gutter: max(20px, env(safe-area-inset-left, 0px));
+  --header-h: 3.5rem;
+  --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0f0e31;
+    --backdrop-a: #3a327f;
+    --backdrop-b: #221f5e;
+    --surface: #15134a;
+    --surface-2: #1b1857;
+    --ink: #ecebff;
+    --ink-strong: #f2f1ff;
+    --ink-2: #c6c3f0;
+    --ink-3: #a19dd6;
+    --line: #2a2768;
+    --line-2: #3d3990;
+    --link: #8ee6ff;
+    --link-hover: #c4f2ff;
+    --btn: #3fd8ff;
+    --btn-hover: #8ee6ff;
+    --btn-ink: #0f0e31;
+    --focus: #3fd8ff;
+    --data: #3fd8ff;
+    --data-soft: rgba(63, 216, 255, 0.14);
+    --other: #6a62ee;
+    --track: #24216a;
+    --tile-a: #3fd8ff;
+    --tile-b: #6a62ee;
+    --check: rgba(165, 133, 255, 0.07);
+    --tint: rgba(165, 133, 255, 0.035);
+    --code-bg: #131146;
+    --code-type: #7fe3ff;
+    --code-string: #ffab8a;
+    --code-member: #c3a6ff;
+    --code-key: #ff8fc4;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 30px 80px -30px rgba(4, 3, 20, 0.9);
+    --logo-1: #4a42d6;
+    --logo-2: #a585ff;
+    --logo-3: #3fd8ff;
+    --logo-4: #5b53e6;
+    --logo-word: #f2f1ff;
+  }
+}
+
+@media (min-width: 62rem) {
+  :root { --container: 56rem; }
+}
+@media (min-width: 75rem) {
+  :root { --container: calc(var(--measure) + var(--note-gap) + var(--note-w)); }
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.0625rem/1.62 var(--font-text);
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  position: relative;
+  overflow-x: clip;
+}
+@media (min-width: 48rem) { body { font-size: 1.125rem; line-height: 1.65; } }
+
+img, video, canvas, svg { display: block; max-width: 100%; }
+img, video { height: auto; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--data-soft); }
+strong { font-weight: 650; color: var(--ink-strong); }
+code, pre, kbd { font-family: var(--font-mono); font-size: 0.88em; }
+:not(pre) > code { padding: 0.08em 0.32em; border-radius: 5px; background: var(--code-bg); border: 1px solid var(--line); font-size: 0.84em; white-space: nowrap; }
+h1, h2, h3 { color: var(--ink-strong); text-wrap: balance; margin: 0; }
+p, ul, ol, figure { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.skip { position: absolute; left: var(--gutter); top: -4rem; z-index: 40; padding: 0.6rem 1rem; background: var(--btn); color: var(--btn-ink); border-radius: 8px; font-weight: 600; text-decoration: none; }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 0.75rem); }
+
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) + var(--gutter-r));
+  margin-inline: auto;
+  padding-left: var(--gutter);
+  padding-right: var(--gutter-r);
+}
+
+/* Backdrop: the brand's indigo with a gingham check, fading into the page. */
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(44rem, 118vh, 64rem);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--backdrop-a) 0%, var(--backdrop-b) 46%, var(--bg) 100%);
+}
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --c: 2rem;
+  background:
+    repeating-linear-gradient(0deg, var(--check) 0 var(--c), transparent var(--c) calc(var(--c) * 2)),
+    repeating-linear-gradient(90deg, var(--check) 0 var(--c), transparent var(--c) calc(var(--c) * 2));
+  -webkit-mask-image: radial-gradient(120% 70% at 70% 0%, #000 25%, transparent 72%);
+  mask-image: radial-gradient(120% 70% at 70% 0%, #000 25%, transparent 72%);
+}
+
+/* Header: stays at the top while the page scrolls. Its bar (translucent, blurred, with a
+   hairline under it) fades in over the first few rems of scrolling, so at the top of the page
+   the header sits on the gingham backdrop with nothing between them. Browsers without
+   scroll-driven animations show the bar all the time. */
+.site-header { position: sticky; top: 0; z-index: 30; }
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 1px 0 var(--line);
+}
+@supports (animation-timeline: scroll()) {
+  .site-header::before {
+    opacity: 0;
+    animation: header-bar linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 4rem;
+  }
+}
+@keyframes header-bar { to { opacity: 1; } }
+.site-header-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--header-h);
+}
+.logo { display: inline-flex; color: inherit; border-radius: 6px; }
+.logo svg { height: 1.75rem; width: auto; }
+.lg-1 { fill: var(--logo-1); } .lg-2 { fill: var(--logo-2); } .lg-3 { fill: var(--logo-3); }
+.lg-4 { fill: var(--logo-4); } .lg-w { fill: var(--logo-word); }
+.site-nav { display: flex; gap: clamp(0.85rem, 2.4vw, 1.75rem); font-size: 0.9375rem; font-weight: 500; }
+.site-nav a { color: var(--ink-2); text-decoration: none; padding-block: 0.35rem; }
+.site-nav a:hover { color: var(--ink-strong); }
+@media (max-width: 26rem) {
+  .logo svg { height: 1.5rem; }
+  .site-nav { font-size: 0.875rem; gap: 0.8rem; }
+}
+
+/* Hero */
+.hero { padding-block: clamp(2.5rem, 7vw, 5.5rem) 0; }
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  margin-bottom: 1.25rem;
+}
+/* Items wrap whole. Each one's "·" sits in the gap before it; the line that wraps starts
+   in a strip the kicker clips away, so no line begins with a dot. */
+.kicker { display: flex; flex-wrap: wrap; margin-left: -1.7em; clip-path: inset(-0.5em -0.5em -0.5em 1.7em); }
+.kicker span { position: relative; margin-left: 1.7em; white-space: nowrap; }
+.kicker span::before { content: "·"; position: absolute; left: -1.15em; color: var(--ink-3); }
+.hero h1 {
+  font-size: clamp(2.35rem, 1.15rem + 4.6vw, 4.4rem);
+  line-height: 1.03;
+  letter-spacing: -0.024em;
+  font-weight: 760;
+  max-width: 15.5em;
+}
+.dek {
+  margin-top: 1.4rem;
+  max-width: 34em;
+  font-size: clamp(1.15rem, 1rem + 0.55vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.byline { margin-top: 1.1rem; font-size: 0.9375rem; color: var(--ink-3); }
+
+.facts {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(2.25rem, 5vw, 3.25rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  border-top: 1px solid var(--line-2);
+}
+.fact a {
+  display: grid;
+  gap: 0.2rem;
+  height: 100%;
+  padding: 1.15rem 1.25rem 1.3rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+.fact + .fact a { padding-left: 1.25rem; border-left: 1px solid var(--line); }
+@media (max-width: 47.99rem) {
+  .fact + .fact a { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+.fact-label { font-size: 0.875rem; color: var(--ink-2); font-weight: 500; }
+.fact a:hover .fact-label { color: var(--ink-strong); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.fact-value {
+  font-size: clamp(2.75rem, 2rem + 2.4vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--ink-strong);
+  margin-block: 0.15rem 0.1rem;
+}
+.fact-value small { font-size: 0.42em; font-weight: 600; letter-spacing: 0; margin-left: 0.2em; color: var(--ink-2); }
+.fact-detail { font-size: 0.9375rem; color: var(--ink); }
+.fact-vs { margin-top: 0.35rem; font-size: 0.875rem; color: var(--ink-3); }
+.fact-mark { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 2px; margin-right: 0.45rem; transform: translateY(-0.08em) scaleY(0.6) rotate(45deg); background: var(--data); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 620;
+  text-decoration: none;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  max-width: 100%;
+}
+.btn-primary { background: var(--btn); color: var(--btn-ink); }
+.btn-primary:hover { background: var(--btn-hover); color: var(--btn-ink); }
+.btn-secondary { color: var(--ink-strong); border: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.btn-secondary:hover { color: var(--ink-strong); border-color: var(--ink-3); }
+.btn .arrow { font-weight: 400; opacity: 0.75; }
+.terms-line { margin-top: 1rem; font-size: 0.9375rem; color: var(--ink-3); max-width: 52em; }
+
+/* The film */
+.film { margin-top: clamp(2.5rem, 6vw, 4rem); margin-bottom: 0; }
+.film-frame {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b0b14;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  aspect-ratio: 16 / 9;
+}
+.film-frame video { width: 100%; height: 100%; object-fit: cover; }
+.chapters {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+@media (max-width: 40rem) { .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* A plain list of timestamps; src/chapters.js turns each into a button that seeks,
+   marks the chapter on screen (.on) and fills its line with the progress (--p). */
+.chapters li { --p: 0; position: relative; padding-top: 0.55rem; }
+.chapters li::before, .chapters li::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; border-radius: 2px; }
+.chapters li::before { right: 0; background: var(--line-2); }
+.chapters li::after { width: calc(var(--p) * 100%); background: var(--data); }
+@media (prefers-reduced-motion: no-preference) { .chapters li::after { transition: width 0.25s linear; } }
+.chapters .ch { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 4px; }
+.chapters .ch:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.chapters .ch:hover .ch-name, .chapters li.on .ch-name { color: var(--ink-strong); }
+.chapters li.on .ch-name { font-weight: 600; }
+.ch-time { font-family: var(--font-mono); font-size: 0.8125rem; margin-right: 0.45em; }
+.ch-name { color: var(--ink-2); }
+.film figcaption { margin-top: 1rem; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-3); max-width: var(--measure); }
+
+/* Article */
+.prose { padding-block: clamp(3rem, 7vw, 5rem) 0; }
+.prose > * { max-width: var(--measure); }
+.prose > * + * { margin-top: 1.25em; }
+.prose > .wide, .prose > .annotated, .prose > .ledger, .prose > .ways, .prose > .features { max-width: none; }
+.prose .lede { font-size: 1.22em; line-height: 1.55; color: var(--ink-strong); letter-spacing: -0.005em; }
+.prose h2 {
+  font-size: clamp(1.7rem, 1.25rem + 1.5vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  font-weight: 720;
+  margin-top: clamp(3.5rem, 8vw, 5.5rem);
+  scroll-margin-top: 1.5rem;
+}
+.prose h2 + * { margin-top: 1.1rem; }
+.prose h2 .anchor { margin-left: 0.35em; font-weight: 500; color: var(--ink-3); text-decoration: none; opacity: 0; transition: opacity 0.15s; }
+.prose h2:hover .anchor, .prose h2 .anchor:focus-visible { opacity: 1; }
+.prose h3 { font-size: 1.0625rem; letter-spacing: -0.005em; font-weight: 680; }
+
+/* Tile bullets: the mark's isometric tiles, checked like the logo. */
+.tiles { list-style: none; padding: 0; }
+.tiles > li { position: relative; padding-left: 1.6rem; }
+.tiles > li + li { margin-top: 0.55em; }
+.tiles > li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.58em;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 2px;
+  background: var(--tile-a);
+  transform: scaleY(0.58) rotate(45deg);
+}
+.tiles > li:nth-child(even)::before { background: var(--tile-b); }
+.tiles ul { list-style: none; padding: 0; margin-top: 0.5em; }
+.tiles ul > li { position: relative; padding-left: 1.2rem; }
+.tiles ul > li + li { margin-top: 0.3em; }
+.tiles ul > li::before { content: ""; position: absolute; left: 0.15rem; top: 0.75em; width: 0.45rem; height: 1px; background: var(--ink-3); }
+
+/* Margin notes: the source beside the claim. */
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.note a { color: var(--ink-2); }
+.note a:hover { color: var(--ink-strong); }
+.note code { font-size: 0.95em; white-space: normal; overflow-wrap: anywhere; }
+.note .fig-line { display: block; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-2); }
+.note .fig-line + .fig-line { margin-top: 0.15rem; }
+.note .fig-line b { font-weight: 600; color: var(--ink-strong); }
+.note-label { display: block; font-weight: 600; color: var(--ink-2); margin-bottom: 0.15rem; }
+.annotated > .note, .ledger .note {
+  margin-top: 0.6rem;
+  padding: 0.55rem 0 0.1rem 0.8rem;
+  border-left: 2px solid var(--line-2);
+  max-width: var(--measure);
+}
+@media (min-width: 75rem) {
+  .annotated, .ledger > li {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) var(--note-w);
+    column-gap: var(--note-gap);
+    align-items: start;
+  }
+  .ledger > li { grid-template-columns: minmax(0, calc(var(--measure) - 1.6rem)) var(--note-w); }
+  .annotated > .note, .ledger .note { margin-top: 0.3rem; padding: 0 0 0 0.85rem; }
+  .annotated > :not(.note) { grid-column: 1; }
+  .annotated > .note { grid-column: 2; grid-row: 1 / span 4; }
+}
+
+.ledger { list-style: none; padding: 0; }
+.ledger > li { position: relative; padding-left: 1.6rem; }
+.ledger > li + li { margin-top: 1.1em; }
+.ledger > li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.58em;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 2px;
+  background: var(--tile-a);
+  transform: scaleY(0.58) rotate(45deg);
+}
+.ledger > li:nth-child(even)::before { background: var(--tile-b); }
+.ledger.is-plain > li::before { background: var(--ink-3); opacity: 0.6; }
+.ledger .nested { list-style: none; padding: 0; margin-top: 0.5em; }
+.ledger .nested > li { position: relative; padding-left: 1.2rem; }
+.ledger .nested > li + li { margin-top: 0.3em; }
+.ledger .nested > li::before { content: ""; position: absolute; left: 0.15rem; top: 0.8em; width: 0.45rem; height: 1px; background: var(--ink-3); }
+
+/* Figures */
+.fig { margin: 2.25rem 0 0; }
+.prose > .fig { max-width: none; }
+.fig-title { font-size: 1rem; font-weight: 650; color: var(--ink-strong); margin-bottom: 0.2rem; }
+.fig-sub { font-size: 0.875rem; color: var(--ink-3); margin-bottom: 0.9rem; }
+.fig-notes { margin-top: 0.85rem; font-size: 0.875rem; line-height: 1.55; color: var(--ink-3); max-width: calc(var(--measure) + 6rem); }
+.fig-notes p + p { margin-top: 0.4rem; }
+.src { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0; color: var(--ink-3); }
+.src a { color: var(--ink-2); }
+
+/* Data tables: zebra rows crossed with zebra columns make the check the library is named after. */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.table-scroll:focus-visible { outline-offset: 2px; }
+table.data {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+table.data th, table.data td {
+  padding: 0.68rem 0.9rem;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--rt, transparent), var(--rt, transparent)), linear-gradient(var(--ct, transparent), var(--ct, transparent));
+}
+table.data tbody tr:last-child > * { border-bottom: 0; }
+table.data tbody tr:nth-child(even) > * { --rt: var(--tint); }
+table.data tbody > tr > :nth-child(even) { --ct: var(--tint); }
+table.data thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+  background-color: var(--surface-2);
+  white-space: normal;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+table.data thead th span { display: block; font-weight: 400; }
+table.data tbody th { font-weight: 500; color: var(--ink); }
+table.data > * > tr > :first-child { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 0 var(--line); }
+table.data .num { text-align: right; }
+table.data .muted { color: var(--ink-3); }
+table.data tr.is-gingham > * { font-weight: 700; color: var(--ink-strong); }
+table.data tr.is-gingham th::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.55rem;
+  border-radius: 2px;
+  background: var(--data);
+  transform: translateY(-0.05em) scaleY(0.58) rotate(45deg);
+}
+table.data tbody th small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--ink-3); }
+.orderbook { min-width: 54rem; }
+.orderbook th:first-child { width: 17rem; }
+@media (max-width: 47.99rem) {
+  .orderbook th:first-child { width: auto; }
+  table.data th, table.data td { padding: 0.6rem 0.7rem; }
+  table.data tbody th { white-space: normal; min-width: 8.25rem; max-width: 9.5rem; line-height: 1.3; }
+  table.data thead th:first-child { min-width: 8.25rem; }
+}
+.orderbook thead th.num { min-width: 6.5rem; }
+
+.bar-cell { display: flex; align-items: center; gap: 0.7rem; }
+.bar-cell .v { min-width: 3.2em; text-align: right; }
+.bar { position: relative; flex: 1 1 auto; min-width: 5rem; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--v, 0) * 100%);
+  min-width: 2px;
+  background: var(--other);
+  border-radius: 0 3px 3px 0;
+}
+tr.is-gingham .bar::after { background: var(--data); }
+.bar.is-off::after { width: 100%; background: repeating-linear-gradient(90deg, var(--other) 0 6px, transparent 6px 10px); }
+
+/* One second of updates: a mark per update, and a playhead that crosses them in one second.
+   CSS only. The lit marks are the same comb, masked over a glow that trails the playhead and
+   fades as e^(−t / 85 ms), so 120 a second reads as a steady glow and 10 a second as ten blinks.
+   With reduced motion the marks stand still at full height. */
+.comb-cell { width: 15rem; min-width: 12rem; }
+.comb { --mark: var(--other); position: relative; height: 1.375rem; overflow: hidden; }
+tr.is-gingham .comb { --mark: var(--data); }
+.comb::before, .comb-lit { position: absolute; inset: 0; }
+.comb::before {
+  content: "";
+  background: repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px calc(100% / var(--n)));
+  opacity: 0.85;
+}
+.comb:empty::before { content: none; }
+.comb-lit { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .comb::before { inset: 29% 0; opacity: 0.38; }
+  .comb-lit {
+    display: block;
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px calc(100% / var(--n)));
+    mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px calc(100% / var(--n)));
+  }
+  /* Two copies of one second side by side, so the trail wraps from the right edge to the left.
+     The playhead is the right edge of each copy; behind it a mark's glow and height decay. */
+  .comb-lit > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 200%;
+    background: linear-gradient(90deg,
+      transparent 60%,
+      color-mix(in srgb, var(--mark) 5%, transparent) 74%,
+      color-mix(in srgb, var(--mark) 13.5%, transparent) 83%,
+      color-mix(in srgb, var(--mark) 37%, transparent) 91.5%,
+      color-mix(in srgb, var(--mark) 62%, transparent) 96%,
+      var(--mark)) 0 0 / 50% 100% repeat-x;
+    clip-path: polygon(
+      0 29%, 37% 27.6%, 41.5% 25.1%, 45.75% 18.3%, 48% 10.9%, 50% 0,
+      50% 29%, 87% 27.6%, 91.5% 25.1%, 95.75% 18.3%, 98% 10.9%, 100% 0,
+      100% 100%, 98% 89.1%, 95.75% 81.7%, 91.5% 74.9%, 87% 72.4%, 50% 71%,
+      50% 100%, 48% 89.1%, 45.75% 81.7%, 41.5% 74.9%, 37% 72.4%, 0 71%);
+    animation: comb-sweep 1s linear infinite;
+  }
+  .comb:not(:empty)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(270deg, var(--ink-3) 1px, transparent 1px);
+    opacity: 0.55;
+    animation: comb-head 1s linear infinite;
+  }
+}
+@keyframes comb-sweep { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes comb-head { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+table.data thead th .comb-axis { display: flex; justify-content: space-between; font-weight: 400; font-family: var(--font-mono); font-size: 0.6875rem; margin-top: 0.3rem; }
+table.data thead th .comb-axis span { display: inline; }
+
+.sorting { min-width: 40rem; }
+.sorting .bar-cell { min-width: 20rem; }
+.sorting .bar-cell .v { min-width: 4.4em; }
+.sorting .bar { height: 8px; border-radius: 0 4px 4px 0; }
+.sorting .bar::after { border-radius: 0 4px 4px 0; }
+
+/* Code */
+.prose > .code { position: relative; width: fit-content; max-width: 100%; }
+.prose > .code pre { min-width: min(var(--measure), 100%); }
+.code pre {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--ink);
+  tab-size: 4;
+}
+.code pre code { font-size: inherit; }
+/* The package line: one click selects all of it. */
+.code-line code { -webkit-user-select: all; user-select: all; }
+.t-type { color: var(--code-type); }
+.t-str { color: var(--code-string); }
+.t-mem { color: var(--code-member); }
+.t-key { color: var(--code-key); }
+.t-punc { color: var(--ink-3); }
+
+/* Why the stock tables fall behind */
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.6rem !important; }
+.way { padding: 1.15rem 1.2rem 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 0.97em; }
+.way h3 { margin-bottom: 0.5rem; }
+.way-kind { display: block; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-3); margin-bottom: 0.35rem; }
+.way.is-gingham { border-color: color-mix(in srgb, var(--data) 45%, var(--line)); background: linear-gradient(var(--data-soft), var(--data-soft)), var(--surface); }
+.way .tiles > li + li { margin-top: 0.4em; }
+
+/* Not only fast */
+.features { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 1.4rem !important; border-top: 1px solid var(--line); }
+.features li { padding: 0.85rem 0; border-bottom: 1px solid var(--line); font-size: 0.97em; }
+.features strong { display: block; margin-bottom: 0.1rem; }
+@media (min-width: 48rem) {
+  .features { grid-template-columns: 1fr 1fr; column-gap: 2.5rem; }
+  .features li.span { grid-column: 1 / -1; }
+}
+
+/* Scripts sorted in Finder's order */
+.scripts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.scripts li { padding: 0.8rem 0.85rem 0.75rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.scripts .glyph { display: block; font-size: 1.75rem; line-height: 1.2; color: var(--ink-strong); font-weight: 500; }
+.scripts .name { display: block; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-3); margin-top: 0.25rem; }
+@media (min-width: 48rem) { .prose > .scripts { max-width: none; grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+
+/* Granule */
+.shots { position: relative; margin-top: 2rem !important; padding-bottom: 2.5rem; }
+.shots picture { display: block; }
+.shots .mac img { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #1e1e1e; }
+.shots .phone { position: absolute; right: 3%; bottom: 0; width: 22%; max-width: 13rem; }
+.shots .phone img { width: 100%; border-radius: 22px; border: 1px solid var(--line-2); box-shadow: var(--shadow); background: #000; }
+.shots figcaption { margin-top: 1.1rem; font-size: 0.875rem; color: var(--ink-3); max-width: var(--measure); }
+@media (max-width: 40rem) {
+  .shots { padding-bottom: 0; }
+  .shots .phone { position: static; width: 46%; margin: -18% 4% 0 auto; }
+}
+
+/* Try it */
+/* Docs, package, bench: a label and its link per row, ruled like a small table.
+   On a phone the label sits above its link, so a link never breaks away from its name. */
+.links { border-top: 1px solid var(--line); }
+.links > div {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  column-gap: 1.25rem;
+  align-items: baseline;
+  padding-block: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.links dt { font-size: 0.875rem; color: var(--ink-3); }
+.links dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  .links > div { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; padding-block: 0.6rem; }
+}
+.ask {
+  position: relative;
+  margin-top: 2.5rem !important;
+  max-width: none !important;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  overflow: hidden;
+  isolation: isolate;
+}
+.ask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --c: 1.5rem;
+  background:
+    repeating-linear-gradient(0deg, var(--check) 0 var(--c), transparent var(--c) calc(var(--c) * 2)),
+    repeating-linear-gradient(90deg, var(--check) 0 var(--c), transparent var(--c) calc(var(--c) * 2));
+  -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(100deg, transparent 35%, #000 100%);
+}
+.ask p { font-size: clamp(1.2rem, 1rem + 0.8vw, 1.5rem); line-height: 1.4; letter-spacing: -0.01em; color: var(--ink-strong); max-width: 28em; font-weight: 500; }
+.ask .btn { margin-top: 1.25rem; }
+.ask-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+.ask-actions .btn { margin-top: 0; }
+.ask .sig { display: block; margin-top: 0.9rem; font-size: 0.9375rem; color: var(--ink-3); }
+
+/* Pricing */
+.pricing { padding-block: clamp(4rem, 9vw, 6.5rem) clamp(3rem, 7vw, 5rem); }
+.pricing h2 { font-size: clamp(1.7rem, 1.25rem + 1.5vw, 2.25rem); line-height: 1.12; letter-spacing: -0.022em; font-weight: 720; }
+.pricing .intro { margin-top: 0.9rem; max-width: var(--measure); color: var(--ink-2); }
+.free {
+  margin-top: 1.75rem;
+  display: grid;
+  gap: 1rem 2rem;
+  grid-template-columns: 1fr;
+  padding: 1.35rem 1.4rem;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+}
+@media (min-width: 48rem) { .free { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; } }
+.free h3 { font-size: 1.375rem; letter-spacing: -0.015em; }
+.free h3 + p { margin-top: 0.35rem; color: var(--ink-2); }
+.free .tiles { font-size: 0.97em; }
+.plans { list-style: none; padding: 0; margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: 1rem; }
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.35rem 1.4rem 1.4rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.plan h3 { font-size: 1rem; font-weight: 650; color: var(--ink-2); }
+.plan .price { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; }
+.plan .amount { font-size: 2.5rem; font-weight: 720; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink-strong); }
+.plan .amount.is-word { font-size: 1.75rem; line-height: 1.45; }
+.plan .per { font-size: 0.9375rem; color: var(--ink-3); }
+.plan .for { color: var(--ink); font-size: 0.97em; flex: 1; }
+.license-terms { margin-top: 1.75rem; display: grid; grid-template-columns: 1fr; gap: 0.9rem 2.5rem; max-width: none; font-size: 0.97em; }
+@media (min-width: 48rem) { .license-terms { grid-template-columns: 1fr 1fr; } }
+.license-terms li { margin-top: 0 !important; }
+.pricing .contact { margin-top: 1.75rem; font-size: 0.97em; color: var(--ink-2); }
+.pricing .contact a { white-space: nowrap; }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); padding-block: 2.25rem 2.75rem; font-size: 0.9375rem; color: var(--ink-3); }
+.site-footer .about { color: var(--ink-2); max-width: var(--measure); }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1rem; }
+.footer-nav a { color: var(--ink-2); }
+.site-footer .legal { margin-top: 1.25rem; font-size: 0.875rem; }
+
+@media print {
+  .backdrop, .film, .actions, .site-nav, .skip, .site-header::before { display: none !important; }
+  .site-header { position: static; }
+  body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#article">Skip to the article</a>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="site-header-row container">
+    <a class="logo" href="./" aria-label="Gingham, home"><svg role="img" aria-label="Gingham" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4.443 -2.792 26.342 7.784"><path d="M2.8990 1.8513A0.4027 0.4027 0 0 1 3.3017 1.8513L3.3017 1.8513A0.4027 0.4027 0 0 1 3.3017 2.5488L0.2322 4.3209A0.4644 0.4644 0 0 1 -0.2322 4.3209L-3.3017 2.5488A0.4027 0.4027 0 0 1 -3.3017 1.8513L-3.3017 1.8513A0.4027 0.4027 0 0 1 -2.8990 1.8513L-0.2322 3.3909A0.4644 0.4644 0 0 0 0.2322 3.3909Z" class="lg-1"/><path d="M2.9418 0.7266A0.3172 0.3172 0 0 1 3.2590 0.7266L3.4299 0.8253A0.3172 0.3172 0 0 1 3.4299 1.3747L0.1586 3.2634A0.3172 0.3172 0 0 1 -0.1586 3.2634L-3.4299 1.3747A0.3172 0.3172 0 0 1 -3.4299 0.8253L-3.2590 0.7266A0.3172 0.3172 0 0 1 -2.9418 0.7266L-0.1586 2.3334A0.3172 0.3172 0 0 0 0.1586 2.3334Z" class="lg-2"/><path d="M-3.1247 -0.4509A0.1700 0.1700 0 0 1 -2.9547 -0.4509L-2.4287 -0.1472A0.1700 0.1700 0 0 1 -2.4287 0.1472L-2.9547 0.4509A0.1700 0.1700 0 0 1 -3.1247 0.4509L-3.6508 0.1472A0.1700 0.1700 0 0 1 -3.6508 -0.1472Z" class="lg-3"/><path d="M-2.1115 -1.0359A0.1700 0.1700 0 0 1 -1.9415 -1.0359L-1.4155 -0.7322A0.1700 0.1700 0 0 1 -1.4155 -0.4378L-1.9415 -0.1341A0.1700 0.1700 0 0 1 -2.1115 -0.1341L-2.6375 -0.4378A0.1700 0.1700 0 0 1 -2.6375 -0.7322Z" class="lg-4"/><path d="M-1.0982 -1.6209A0.1700 0.1700 0 0 1 -0.9282 -1.6209L-0.4022 -1.3172A0.1700 0.1700 0 0 1 -0.4022 -1.0228L-0.9282 -0.7191A0.1700 0.1700 0 0 1 -1.0982 -0.7191L-1.6243 -1.0228A0.1700 0.1700 0 0 1 -1.6243 -1.3172Z" class="lg-4"/><path d="M-0.0850 -2.2059A0.1700 0.1700 0 0 1 0.0850 -2.2059L0.6110 -1.9022A0.1700 0.1700 0 0 1 0.6110 -1.6078L0.0850 -1.3041A0.1700 0.1700 0 0 1 -0.0850 -1.3041L-0.6110 -1.6078A0.1700 0.1700 0 0 1 -0.6110 -1.9022Z" class="lg-4"/><path d="M-2.1115 0.1341A0.1700 0.1700 0 0 1 -1.9415 0.1341L-1.4155 0.4378A0.1700 0.1700 0 0 1 -1.4155 0.7322L-1.9415 1.0359A0.1700 0.1700 0 0 1 -2.1115 1.0359L-2.6375 0.7322A0.1700 0.1700 0 0 1 -2.6375 0.4378Z" class="lg-3"/><path d="M-1.0982 -0.4509A0.1700 0.1700 0 0 1 -0.9282 -0.4509L-0.4022 -0.1472A0.1700 0.1700 0 0 1 -0.4022 0.1472L-0.9282 0.4509A0.1700 0.1700 0 0 1 -1.0982 0.4509L-1.6243 0.1472A0.1700 0.1700 0 0 1 -1.6243 -0.1472Z" class="lg-4"/><path d="M-0.0850 -1.0359A0.1700 0.1700 0 0 1 0.0850 -1.0359L0.6110 -0.7322A0.1700 0.1700 0 0 1 0.6110 -0.4378L0.0850 -0.1341A0.1700 0.1700 0 0 1 -0.0850 -0.1341L-0.6110 -0.4378A0.1700 0.1700 0 0 1 -0.6110 -0.7322Z" class="lg-4"/><path d="M0.9282 -1.6209A0.1700 0.1700 0 0 1 1.0982 -1.6209L1.6243 -1.3172A0.1700 0.1700 0 0 1 1.6243 -1.0228L1.0982 -0.7191A0.1700 0.1700 0 0 1 0.9282 -0.7191L0.4022 -1.0228A0.1700 0.1700 0 0 1 0.4022 -1.3172Z" class="lg-4"/><path d="M-1.0982 0.7191A0.1700 0.1700 0 0 1 -0.9282 0.7191L-0.4022 1.0228A0.1700 0.1700 0 0 1 -0.4022 1.3172L-0.9282 1.6209A0.1700 0.1700 0 0 1 -1.0982 1.6209L-1.6243 1.3172A0.1700 0.1700 0 0 1 -1.6243 1.0228Z" class="lg-3"/><path d="M-0.0850 0.1341A0.1700 0.1700 0 0 1 0.0850 0.1341L0.6110 0.4378A0.1700 0.1700 0 0 1 0.6110 0.7322L0.0850 1.0359A0.1700 0.1700 0 0 1 -0.0850 1.0359L-0.6110 0.7322A0.1700 0.1700 0 0 1 -0.6110 0.4378Z" class="lg-4"/><path d="M0.9282 -0.4509A0.1700 0.1700 0 0 1 1.0982 -0.4509L1.6243 -0.1472A0.1700 0.1700 0 0 1 1.6243 0.1472L1.0982 0.4509A0.1700 0.1700 0 0 1 0.9282 0.4509L0.4022 0.1472A0.1700 0.1700 0 0 1 0.4022 -0.1472Z" class="lg-4"/><path d="M1.9415 -1.0359A0.1700 0.1700 0 0 1 2.1115 -1.0359L2.6375 -0.7322A0.1700 0.1700 0 0 1 2.6375 -0.4378L2.1115 -0.1341A0.1700 0.1700 0 0 1 1.9415 -0.1341L1.4155 -0.4378A0.1700 0.1700 0 0 1 1.4155 -0.7322Z" class="lg-4"/><path d="M-0.0850 1.3041A0.1700 0.1700 0 0 1 0.0850 1.3041L0.6110 1.6078A0.1700 0.1700 0 0 1 0.6110 1.9022L0.0850 2.2059A0.1700 0.1700 0 0 1 -0.0850 2.2059L-0.6110 1.9022A0.1700 0.1700 0 0 1 -0.6110 1.6078Z" class="lg-3"/><path d="M0.9282 0.7191A0.1700 0.1700 0 0 1 1.0982 0.7191L1.6243 1.0228A0.1700 0.1700 0 0 1 1.6243 1.3172L1.0982 1.6209A0.1700 0.1700 0 0 1 0.9282 1.6209L0.4022 1.3172A0.1700 0.1700 0 0 1 0.4022 1.0228Z" class="lg-3"/><path d="M1.9415 0.1341A0.1700 0.1700 0 0 1 2.1115 0.1341L2.6375 0.4378A0.1700 0.1700 0 0 1 2.6375 0.7322L2.1115 1.0359A0.1700 0.1700 0 0 1 1.9415 1.0359L1.4155 0.7322A0.1700 0.1700 0 0 1 1.4155 0.4378Z" class="lg-3"/><path d="M2.9547 -0.4509A0.1700 0.1700 0 0 1 3.1247 -0.4509L3.6508 -0.1472A0.1700 0.1700 0 0 1 3.6508 0.1472L3.1247 0.4509A0.1700 0.1700 0 0 1 2.9547 0.4509L2.4287 0.1472A0.1700 0.1700 0 0 1 2.4287 -0.1472Z" class="lg-3"/><path transform="translate(5.919 2.442) scale(0.03689)" d="M37.67 1.17Q27.37 1.17 19.59 -3.52Q11.80 -8.21 7.44 -16.66Q3.08 -25.10 3.08 -36.33Q3.08 -47.97 7.57 -56.40Q12.07 -64.83 19.87 -69.38Q27.66 -73.93 37.46 -73.93Q43.72 -73.93 49.22 -72.09Q54.72 -70.26 59.00 -66.86Q63.28 -63.46 66.02 -58.78Q68.76 -54.11 69.45 -48.37L54.18 -48.37Q53.59 -51.17 52.20 -53.43Q50.81 -55.69 48.71 -57.31Q46.60 -58.93 43.89 -59.79Q41.18 -60.66 37.91 -60.66Q31.79 -60.66 27.37 -57.69Q22.95 -54.72 20.57 -49.28Q18.19 -43.83 18.19 -36.33Q18.19 -28.87 20.58 -23.44Q22.97 -18.01 27.44 -15.05Q31.90 -12.09 38.07 -12.09Q43.17 -12.09 47.03 -14.04Q50.89 -15.98 53.06 -19.45Q55.24 -22.92 55.24 -27.52L58.81 -27.25L39.36 -27.25L39.36 -38.67L69.94 -38.67L69.94 -29.39Q69.94 -20.36 65.80 -13.48Q61.66 -6.59 54.39 -2.71Q47.13 1.17 37.67 1.17ZM78.65 -0.00L78.65 -51.56L93.06 -51.56L93.06 -0.00ZM85.83 -58.06Q82.27 -58.06 79.92 -60.23Q77.58 -62.40 77.58 -65.72Q77.58 -69.04 79.92 -71.22Q82.27 -73.39 85.78 -73.39Q89.35 -73.39 91.69 -71.22Q94.03 -69.04 94.03 -65.72Q94.03 -62.40 91.69 -60.23Q89.35 -58.06 85.83 -58.06ZM117.60 -28.65L117.60 -0.00L103.23 -0.00L103.23 -51.56L117.38 -51.56L117.38 -38.14L114.93 -38.14Q117.39 -44.99 121.92 -48.82Q126.45 -52.64 133.47 -52.64Q138.99 -52.64 143.05 -50.27Q147.11 -47.89 149.34 -43.35Q151.57 -38.81 151.57 -32.30L151.57 -0.00L137.21 -0.00L137.21 -29.65Q137.21 -34.84 134.74 -37.53Q132.26 -40.23 127.72 -40.23Q124.75 -40.23 122.46 -39.01Q120.18 -37.78 118.89 -35.22Q117.60 -32.66 117.60 -28.65ZM186.09 21.09Q178.78 21.09 173.68 19.01Q168.58 16.92 165.68 13.17Q162.78 9.41 162.04 4.41L175.92 4.41Q176.44 6.35 177.83 7.71Q179.22 9.07 181.33 9.78Q183.43 10.50 186.09 10.50Q191.38 10.50 194.24 7.61Q197.09 4.72 197.09 -0.84L197.09 -8.74L197.04 -8.74Q195.53 -5.73 193.26 -3.78Q190.98 -1.82 188.09 -0.90Q185.20 0.03 181.81 0.03Q175.10 0.03 170.07 -3.33Q165.04 -6.68 162.27 -12.59Q159.50 -18.50 159.50 -26.15Q159.50 -33.92 162.31 -39.90Q165.12 -45.88 170.14 -49.26Q175.15 -52.64 181.71 -52.64Q185.08 -52.64 187.93 -51.70Q190.78 -50.76 193.11 -48.87Q195.44 -46.97 197.06 -44.11L197.11 -44.11L197.11 -51.56L211.33 -51.56L211.33 -2.00Q211.33 6.17 208.14 11.25Q204.96 16.34 199.27 18.72Q193.58 21.09 186.09 21.09ZM185.53 -11.48Q189.18 -11.48 191.91 -13.32Q194.63 -15.16 196.14 -18.51Q197.65 -21.87 197.65 -26.36Q197.65 -30.88 196.14 -34.22Q194.63 -37.56 191.91 -39.39Q189.18 -41.21 185.53 -41.21Q182.07 -41.21 179.47 -39.48Q176.87 -37.74 175.44 -34.42Q174.02 -31.10 174.02 -26.36Q174.02 -21.64 175.44 -18.31Q176.87 -14.98 179.47 -13.23Q182.07 -11.48 185.53 -11.48ZM235.89 -28.65L235.89 -0.00L221.53 -0.00L221.53 -72.75L235.89 -72.75L235.89 -38.14L233.22 -38.14Q235.68 -44.99 240.21 -48.82Q244.74 -52.64 251.77 -52.64Q257.28 -52.64 261.34 -50.27Q265.40 -47.89 267.64 -43.35Q269.87 -38.81 269.87 -32.30L269.87 -0.00L255.51 -0.00L255.51 -29.65Q255.51 -34.84 253.03 -37.53Q250.56 -40.23 246.01 -40.23Q243.05 -40.23 240.76 -39.01Q238.47 -37.78 237.18 -35.22Q235.89 -32.66 235.89 -28.65ZM295.84 0.86Q290.69 0.86 286.69 -0.84Q282.69 -2.55 280.39 -5.97Q278.08 -9.40 278.08 -14.53Q278.08 -18.92 279.70 -21.82Q281.31 -24.72 284.11 -26.49Q286.91 -28.26 290.56 -29.19Q294.21 -30.11 298.22 -30.49Q302.94 -30.96 305.74 -31.40Q308.53 -31.83 309.74 -32.67Q310.95 -33.50 310.95 -35.16L310.95 -35.49Q310.95 -37.40 309.93 -38.85Q308.92 -40.30 307.04 -41.12Q305.16 -41.95 302.53 -41.95Q299.86 -41.95 297.84 -41.11Q295.82 -40.26 294.64 -38.75Q293.47 -37.24 293.27 -35.24L279.74 -35.24Q280.09 -40.58 282.90 -44.48Q285.72 -48.37 290.80 -50.51Q295.87 -52.64 302.95 -52.64Q308.23 -52.64 312.37 -51.44Q316.51 -50.23 319.36 -47.93Q322.22 -45.63 323.69 -42.36Q325.16 -39.09 325.16 -34.97L325.16 -0.00L311.10 -0.00L311.10 -7.27L310.91 -7.27Q309.56 -4.76 307.54 -2.93Q305.52 -1.10 302.66 -0.12Q299.79 0.86 295.84 0.86ZM299.81 -9.12Q303.28 -9.12 305.81 -10.40Q308.33 -11.67 309.69 -13.87Q311.05 -16.06 311.05 -18.85L311.05 -24.03Q310.43 -23.69 309.40 -23.38Q308.37 -23.07 307.01 -22.78Q305.64 -22.49 304.03 -22.22Q302.43 -21.94 300.68 -21.68Q298.23 -21.31 296.23 -20.50Q294.22 -19.70 293.04 -18.35Q291.85 -17.00 291.85 -14.94Q291.85 -13.12 292.84 -11.81Q293.83 -10.50 295.62 -9.81Q297.41 -9.12 299.81 -9.12ZM335.36 -0.00L335.36 -51.56L349.21 -51.56L349.21 -39.96L348.34 -39.96Q349.70 -44.25 352.18 -47.06Q354.66 -49.88 357.94 -51.26Q361.21 -52.64 364.84 -52.64Q370.73 -52.64 375.09 -49.24Q379.44 -45.84 380.36 -39.96L378.84 -39.96Q379.80 -43.90 382.30 -46.74Q384.80 -49.57 388.40 -51.11Q391.99 -52.64 396.20 -52.64Q401.16 -52.64 405.08 -50.49Q409.01 -48.33 411.27 -44.21Q413.53 -40.08 413.53 -34.16L413.53 -0.00L399.17 -0.00L399.17 -31.52Q399.17 -36.16 396.64 -38.46Q394.12 -40.76 390.44 -40.76Q387.66 -40.76 385.63 -39.54Q383.60 -38.31 382.48 -36.14Q381.36 -33.96 381.36 -31.07L381.36 -0.00L367.52 -0.00L367.52 -31.93Q367.52 -35.96 365.14 -38.36Q362.75 -40.76 358.94 -40.76Q356.40 -40.76 354.31 -39.56Q352.21 -38.36 350.97 -36.06Q349.72 -33.76 349.72 -30.44L349.72 -0.00Z" class="lg-w"/></svg></a>
+    <nav class="site-nav" aria-label="Gingham">
+      <a href="https://digitalglobeby.github.io/Gingham/docs/">Docs</a>
+      <a href="https://github.com/digitalglobeby/Gingham">GitHub</a>
+      <a href="https://github.com/digitalglobeby/gingham-bench">Bench</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<main id="article">
+<article>
+  <header class="hero container">
+    <p class="kicker"><span>Gingham 1.2</span><span>Swift</span><span>AppKit</span><span>UIKit</span><span>SwiftUI</span></p>
+    <h1>I needed a Mac table for a million live rows, so I wrote&nbsp;one</h1>
+    <p class="dek">A fast table view for business data on the Mac, iPad and iPhone: NSTableView’s API, drawn by the GPU, free up to 10,000 rows a table.</p>
+    <p class="byline">Dalis Polikhranidi&nbsp;· November 2026</p>
+
+    <ul class="facts" aria-label="Three results from the open benchmark">
+      <li class="fact">
+        <a href="#the-headline">
+          <span class="fact-label">Live order book, 200,000 rows</span>
+          <span class="fact-value">120<small>fps</small></span>
+          <span class="fact-detail"><span class="fact-mark" aria-hidden="true"></span>36% main thread&nbsp;· 1.8&nbsp;W</span>
+          <span class="fact-vs">Fastest NSTableView: 80&nbsp;· 95%&nbsp;· 4.6&nbsp;W</span>
+        </a>
+      </li>
+      <li class="fact">
+        <a href="#sorting">
+          <span class="fact-label">1,000,000 rows sorted by text</span>
+          <span class="fact-value">0.19<small>s</small></span>
+          <span class="fact-detail"><span class="fact-mark" aria-hidden="true"></span>the first sort, in Finder’s order</span>
+          <span class="fact-vs">NSTableView: about 8&nbsp;s</span>
+        </a>
+      </li>
+      <li class="fact">
+        <a href="#iphone">
+          <span class="fact-label">iPhone, 1,000,000 rows while scrolling</span>
+          <span class="fact-value">120<small>fps</small></span>
+          <span class="fact-detail"><span class="fact-mark" aria-hidden="true"></span>26% main thread</span>
+          <span class="fact-vs">Well-written UIKit tables: 120&nbsp;· about 41%</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="#try-it">Add the package</a>
+      <a class="btn btn-secondary" href="https://github.com/digitalglobeby/gingham-bench/releases/latest">Run the benchmark <span class="arrow" aria-hidden="true">↗</span></a>
+    </div>
+    <p class="terms-line">Free up to 10,000 rows a table. More rows: a key per developer, $199 or $599 for all of 1.x, no subscription. <a href="#pricing">Pricing</a></p>
+  </header>
+
+  <figure class="film container" aria-labelledby="film-caption">
+    <div class="film-frame">
+      <video id="film" controls muted playsinline preload="metadata" poster="media/poster.webp" width="1600" height="900"
+        aria-label="Screen recording of the same live order book in four tables, six seconds each: Gingham, NSTableView as apps typically write it, NSTableView in its cell-based mode tuned by hand, and SwiftUI’s Table with rows identified by position.">
+        <source src="media/comparison.mp4" type="video/mp4">
+        <a href="media/comparison.mp4">The recording, MP4, 24 seconds</a>
+      </video>
+    </div>
+    <ol class="chapters" aria-label="In the recording">
+      <li data-t="0"><span class="ch-time">0:00</span> <span class="ch-name">Gingham</span></li>
+      <li data-t="6"><span class="ch-time">0:06</span> <span class="ch-name">NSTableView, as typically written</span></li>
+      <li data-t="12"><span class="ch-time">0:12</span> <span class="ch-name">NSTableView, cell-based, tuned</span></li>
+      <li data-t="18"><span class="ch-time">0:18</span> <span class="ch-name">SwiftUI Table, rows by position</span></li>
+    </ol>
+    <figcaption id="film-caption">The same live order book (200,000 rows, about 243,500 changes a second, a 2040&nbsp;×&nbsp;1080-point window) in Gingham 1.2.0, in NSTableView as apps typically write it, in its cell-based mode tuned by hand, and in SwiftUI’s Table with rows identified by their position, its fastest way we found. The numbers in the windows were measured live; the tables give the medians of quiet runs.</figcaption>
+  </figure>
+
+  <div class="prose container">
+    <p class="lede">I build in-house tools for performance marketing. While writing a Swift desktop client for our ad-campaign platform, I hit the wall every Mac developer with big data hits. Its screens are tables — campaigns, ad placements, offers, stats — with hundreds of thousands of rows whose numbers change all the time, and people sort, filter and total across all of them.</p>
+    <p>As the data grew, the tables started to stutter, both SwiftUI’s <code>Table</code> and <code>NSTableView</code>. The usual advice is pagination. That doesn’t work when someone sorts 200,000 placements by ROI to see the worst ones, or wants the total spend of everything a filter leaves.</p>
+    <p>So I wrote my own table. It’s called <strong>Gingham</strong>, and it runs on the Mac, iPad and iPhone.</p>
+
+    <h2 id="measured-in-the-open">Measured in the open<a class="anchor" href="#measured-in-the-open" aria-label="Link to this section">#</a></h2>
+    <p>Numbers from the author of a library are worth little. So the benchmark is open: <a href="https://github.com/digitalglobeby/gingham-bench">Gingham Bench</a> (MIT) contains:</p>
+    <ul class="tiles">
+      <li>the code of every table it compares;</li>
+      <li>the data;</li>
+      <li>how each number is measured;</li>
+      <li>a notarized app you can run on your own Mac, and the iPhone and iPad app on <a href="https://testflight.apple.com/join/QVfmXevP">TestFlight</a>.</li>
+    </ul>
+    <div class="annotated">
+      <p>Gingham is used through its public API. It competes against Apple’s tables written several ways:</p>
+      <aside class="note"><span class="note-label">How it’s measured</span>Frames, the main thread, the Mac’s power and memory, each the same way for every table: <a href="https://github.com/digitalglobeby/gingham-bench#how-its-measured">the bench’s README</a>.</aside>
+    </div>
+    <ul class="tiles">
+      <li><strong>NSTableView</strong>, as apps typically write it: the app sorts all rows again after each batch of changes and reloads the rows in view;</li>
+      <li><strong>NSTableView tuned</strong> as an AppKit expert might: cells updated in place, numbers formatted by hand, an incremental sort;</li>
+      <li><strong>NSTableView in its cell-based mode</strong>, tuned the same way;</li>
+      <li><strong>NSCollectionView</strong>, tuned the same way;</li>
+      <li><strong>SwiftUI’s Table</strong>: as documented, tuned, and with rows identified by their position.</li>
+    </ul>
+    <p>I wrote the competitors’ code too, as well as I could, and nobody else has reviewed it yet. If you can make any of them faster, <a href="https://github.com/digitalglobeby/gingham-bench/pulls">open a pull request</a>, and it will be measured and published, whatever it does to Gingham’s lead.</p>
+
+    <h2 id="the-headline">The headline<a class="anchor" href="#the-headline" aria-label="Link to this section">#</a></h2>
+    <div class="annotated">
+      <p>A live order book: 200,000 rows, about 243,500 row changes a second, rows added and removed, in a 2040&nbsp;×&nbsp;1080-point window. MacBook Pro M1 Max, built-in 120&nbsp;Hz display, Gingham 1.2.0, Release builds, median of 3 runs; every cell was measured on two nights, 97% of the 1,127 numbers agree within 10%, and Gingham’s row below is the same on both. “Power” is what the whole Mac’s CPU and GPU drew, from <code>powermetrics</code> (the window server’s compositing included; not the display or memory).</p>
+      <aside class="note"><span class="note-label">Source</span>The table: <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0255.md">results/2026-11-26-0255.md</a>, section “Order book”; every run in <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0255.jsonl">the&nbsp;.jsonl</a>. Bench commit 8301478.</aside>
+    </div>
+
+    <figure class="fig wide" aria-labelledby="t-orderbook-title">
+      <figcaption>
+        <p class="fig-title" id="t-orderbook-title">A live order book, 200,000 rows</p>
+        <p class="fig-sub">About 243,500 row changes a second&nbsp;· 2040&nbsp;×&nbsp;1080-point window&nbsp;· median of 3 runs</p>
+      </figcaption>
+      <div class="table-scroll" role="region" aria-labelledby="t-orderbook-title" tabindex="0">
+        <table class="data orderbook">
+          <caption class="sr-only">A live order book of 200,000 rows: updates a second, main thread busy and power for each table</caption>
+          <thead>
+            <tr>
+              <th scope="col">Table</th>
+              <th scope="col" class="num">Updates a second <span>(max 120)</span></th>
+              <th scope="col" class="comb-cell" aria-hidden="true">One second, a mark per update<span class="comb-axis"><span>0</span><span>1&nbsp;s</span></span></th>
+              <th scope="col">Main thread busy</th>
+              <th scope="col">Power</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-gingham">
+              <th scope="row">Gingham</th>
+              <td class="num">120</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:120"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">36%</span><span class="bar" style="--v:.36"></span></div></td>
+              <td><div class="bar-cell"><span class="v">1.8&nbsp;W</span><span class="bar" style="--v:.36"></span></div></td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, cell-based, tuned</th>
+              <td class="num">80</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:80"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">95%</span><span class="bar" style="--v:.95"></span></div></td>
+              <td><div class="bar-cell"><span class="v">4.6&nbsp;W</span><span class="bar" style="--v:.92"></span></div></td>
+            </tr>
+            <tr>
+              <th scope="row">NSCollectionView, tuned</th>
+              <td class="num">34</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:34"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">97%</span><span class="bar" style="--v:.97"></span></div></td>
+              <td><div class="bar-cell"><span class="v">4.0&nbsp;W</span><span class="bar" style="--v:.8"></span></div></td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, tuned</th>
+              <td class="num">33</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:33"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">98%</span><span class="bar" style="--v:.98"></span></div></td>
+              <td><div class="bar-cell"><span class="v">4.0&nbsp;W</span><span class="bar" style="--v:.8"></span></div></td>
+            </tr>
+            <tr>
+              <th scope="row">SwiftUI Table, rows by position</th>
+              <td class="num">18</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:18"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">99%</span><span class="bar" style="--v:.99"></span></div></td>
+              <td><div class="bar-cell"><span class="v">3.5&nbsp;W</span><span class="bar" style="--v:.7"></span></div></td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, as typically written</th>
+              <td class="num">10</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb" style="--n:10"><span class="comb-lit"><span></span></span></div></td>
+              <td><div class="bar-cell"><span class="v">99%</span><span class="bar" style="--v:.99"></span></div></td>
+              <td><div class="bar-cell"><span class="v">3.8&nbsp;W</span><span class="bar" style="--v:.76"></span></div></td>
+            </tr>
+            <tr class="is-stuck">
+              <th scope="row">SwiftUI Table, as documented and tuned</th>
+              <td class="num muted">stuck</td>
+              <td class="comb-cell" aria-hidden="true"><div class="comb"></div></td>
+              <td class="muted">—</td>
+              <td class="muted">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="fig-notes">
+        <p>For Gingham the figure is the frames it presented; for the others, the updates they applied. The marks are spread evenly over one second, one per update, and a playhead crosses them in real time. Bars are to scale: the main thread to 100%, power to 5&nbsp;W.</p>
+        <p class="src">MacBook Pro (M1 Max, 32&nbsp;GB)&nbsp;· macOS 27.2.1&nbsp;· built-in display at 120&nbsp;Hz&nbsp;· Gingham 1.2.0&nbsp;· Release builds&nbsp;· medians of 3 runs&nbsp;· 2026-11-26&nbsp;· <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0255.md">results/2026-11-26-0255.md</a></p>
+      </div>
+    </figure>
+
+    <div class="annotated">
+      <p>I measured power as well as frames. A table that keeps up but drains the battery hasn’t really solved the problem. Per update, Gingham spends about 15&nbsp;mJ here; the AppKit tables spend 57–392&nbsp;mJ.</p>
+      <aside class="note"><span class="note-label">Energy an update</span>The power over the updates a second: <code>power.millijoulesPerUpdate</code>, scenario <code>order-book</code>, in <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0255.jsonl">2026-11-26-0255.jsonl</a>. Gingham 15; cell-based 57; typical 392.</aside>
+    </div>
+
+    <p>The other scenarios hold up the same way:</p>
+    <ul class="ledger">
+      <li id="trade-feed">
+        <div><strong>A trade feed of 1,000,000 rows with about 300,000 changes a second</strong> (the same window): Gingham presents 120 frames a second with its main thread 39% busy. The tuned cell-based NSTableView applies 45 updates a second; the typical NSTableView applies 4.</div>
+        <aside class="note"><span class="note-label">Source</span><a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0255.md">2026-11-26-0255.md</a>, section “Trade feed”.</aside>
+      </li>
+      <li id="equal-30">
+        <div><strong>At an equal 30 updates a second</strong>, what an app would throttle to (the same window): Gingham keeps 21–24% of the main thread busy and the Mac draws 0.44–0.96&nbsp;W; the tuned cell-based NSTableView, the only other table that holds 30 in every scenario, 35–71% and 1.16–3.40&nbsp;W.</div>
+        <aside class="note"><span class="note-label">Source</span><a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0529.md">2026-11-26-0529.md</a>, all four scenarios, changes applied 30 times a second.</aside>
+      </li>
+      <li id="sorting">
+        <div><strong>Sorting a million rows by a column of nearly unique texts</strong> (the first sort, in Finder’s order):
+          <ul class="nested">
+            <li><strong>Gingham</strong> takes 0.19&nbsp;s.</li>
+            <li><strong>NSTableView</strong> takes about 8&nbsp;s, tuned or not. The typical one freezes the app for all of it; the tuned ones sort in the background and keep their keys, so sorting by that column again is fast.</li>
+            <li><strong>SwiftUI’s Table</strong>, as documented, didn’t finish within a minute; tuned, it took 13–14&nbsp;s.</li>
+          </ul>
+        </div>
+        <aside class="note"><span class="note-label">Source</span><a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">2026-11-26-0025.md</a>, section “Sort by account”. Timed to the first frame that shows the new order. The table below.</aside>
+      </li>
+      <li id="iphone">
+        <div><strong>On the iPhone</strong> (15 Pro Max), 1,000,000 rows with 10,000 changes a second, while scrolling: Gingham holds 120 frames a second with its main thread 26% busy. Well-written UIKit tables and SwiftUI’s List keep up too, at about 41%; a typical UITableView manages 7.</div>
+        <aside class="note"><span class="note-label">Source</span><a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/ios/ios-1m-2026-11-26-111104.json">results/ios/ios-1m-2026-11-26-111104.json</a>: iOS 27.2.1, Gingham 1.2.0, Release, medians of 3 runs, scrolling in flicks.</aside>
+      </li>
+    </ul>
+
+    <figure class="fig wide" aria-labelledby="t-sort-title">
+      <figcaption>
+        <p class="fig-title" id="t-sort-title">Sorting 1,000,000 rows by text</p>
+        <p class="fig-sub">A column of nearly unique texts, in Finder’s order&nbsp;· time to the first frame that shows the new order&nbsp;· median of 3 runs</p>
+      </figcaption>
+      <div class="table-scroll" role="region" aria-labelledby="t-sort-title" tabindex="0">
+        <table class="data sorting">
+          <caption class="sr-only">Sorting 1,000,000 rows by text: the first sort and sorting by the same column again, for each table</caption>
+          <thead>
+            <tr>
+              <th scope="col">Table</th>
+              <th scope="col">The first sort</th>
+              <th scope="col" class="num">The same column again</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-gingham">
+              <th scope="row">Gingham</th>
+              <td><div class="bar-cell"><span class="v">0.19&nbsp;s</span><span class="bar" style="--v:.0136"></span></div></td>
+              <td class="num">0.02&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, cell-based, tuned</th>
+              <td><div class="bar-cell"><span class="v">7.82&nbsp;s</span><span class="bar" style="--v:.5586"></span></div></td>
+              <td class="num">0.07&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">NSCollectionView, tuned</th>
+              <td><div class="bar-cell"><span class="v">7.86&nbsp;s</span><span class="bar" style="--v:.5614"></span></div></td>
+              <td class="num">0.06&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, tuned</th>
+              <td><div class="bar-cell"><span class="v">7.94&nbsp;s</span><span class="bar" style="--v:.5671"></span></div></td>
+              <td class="num">0.16&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">NSTableView, as typically written<small>the app frozen meanwhile</small></th>
+              <td><div class="bar-cell"><span class="v">8.00&nbsp;s</span><span class="bar" style="--v:.5714"></span></div></td>
+              <td class="num">7.97&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">SwiftUI Table, tuned</th>
+              <td><div class="bar-cell"><span class="v">13.46&nbsp;s</span><span class="bar" style="--v:.9614"></span></div></td>
+              <td class="num">0.91&nbsp;s</td>
+            </tr>
+            <tr>
+              <th scope="row">SwiftUI Table, rows by position</th>
+              <td><div class="bar-cell"><span class="v">13.80&nbsp;s</span><span class="bar" style="--v:.9857"></span></div></td>
+              <td class="num">1.36&nbsp;s</td>
+            </tr>
+            <tr class="is-stuck">
+              <th scope="row">SwiftUI Table, as documented</th>
+              <td><div class="bar-cell"><span class="v">&gt;&nbsp;60&nbsp;s</span><span class="bar is-off"></span></div></td>
+              <td class="num muted">didn’t finish</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="fig-notes">
+        <p>Bars to 14&nbsp;s. SwiftUI’s Table as documented didn’t show the sorted rows within 60&nbsp;s. The tuned tables keep the keys of the columns they sorted last, so sorting by one again is fast; the typical one sorts from scratch.</p>
+        <p class="src">The same Mac&nbsp;· default 1000&nbsp;×&nbsp;640-point window&nbsp;· Gingham 1.2.0&nbsp;· Release builds&nbsp;· medians of 3 runs&nbsp;· 2026-11-26&nbsp;· <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">results/2026-11-26-0025.md</a></p>
+      </div>
+    </figure>
+
+    <h2 id="where-gingham-isnt-ahead">Where Gingham isn’t ahead<a class="anchor" href="#where-gingham-isnt-ahead" aria-label="Link to this section">#</a></h2>
+    <p>The bench shows these cases where Gingham loses or ties:</p>
+    <ul class="ledger is-plain">
+      <li>
+        <div><strong>In the default 1000&nbsp;×&nbsp;640 window</strong>, the tuned cell-based NSTableView also keeps up with every change, though its main thread is busier and the Mac draws more power.</div>
+        <aside class="note"><span class="fig-line"><b>cell-based</b> 37–80%&nbsp;· 1.11–3.73&nbsp;W</span><span class="fig-line"><b>Gingham</b> 24–34%&nbsp;· 0.71–1.22&nbsp;W</span>Both at 120 updates a second, the four live scenarios, <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">2026-11-26-0025.md</a>.</aside>
+      </li>
+      <li>
+        <div><strong>On a quiet table</strong> (5,000 rows, 10 changes a second), the tuned AppKit tables cost less: 2% of the main thread against Gingham’s 5%.</div>
+        <aside class="note"><span class="fig-line"><b>tuned AppKit</b> 2%&nbsp;· 0.03–0.04&nbsp;W</span><span class="fig-line"><b>Gingham</b> 5%&nbsp;· 0.11&nbsp;W</span>“Quiet table”, <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">2026-11-26-0025.md</a>.</aside>
+      </li>
+      <li>
+        <div><strong>Scrolling 100,000 rows</strong>, the cell-based NSTableView keeps its main thread less busy (40% against 57%), though the Mac draws more power with it.</div>
+        <aside class="note"><span class="fig-line"><b>cell-based</b> 40%&nbsp;· 1.31&nbsp;W</span><span class="fig-line"><b>Gingham</b> 57%&nbsp;· 0.57&nbsp;W</span>“Scrolling”, <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">2026-11-26-0025.md</a>.</aside>
+      </li>
+      <li>
+        <div><strong>Memory:</strong> Gingham’s footprint is larger than the view-based tables’.</div>
+        <aside class="note"><span class="fig-line"><b>Gingham</b> 94–145&nbsp;MB&nbsp;· 525–587&nbsp;MB</span><span class="fig-line"><b>view-based</b> 62–113&nbsp;MB&nbsp;· 153–499&nbsp;MB</span>The trades and the order book, in the default window and at 3840&nbsp;×&nbsp;2160: <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0025.md">0025</a>, <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0356.md">0356</a>.</aside>
+      </li>
+      <li>
+        <div><strong>Power on very large tables:</strong> on a 3840&nbsp;×&nbsp;2160-point table on the MacBook’s own display, Gingham draws more power than AppKit in two scenarios. It does show 120 frames a second there, where AppKit manages 2–21 updates; on a real 4K monitor at 60&nbsp;Hz it draws less than AppKit in all four.</div>
+        <aside class="note"><span class="fig-line"><b>Gingham</b> 4.62 and 7.27&nbsp;W</span><span class="fig-line"><b>AppKit</b> 3.64–4.95&nbsp;W</span>Wide live trades and the trade feed, <a href="https://github.com/digitalglobeby/gingham-bench/blob/main/results/2026-11-26-0356.md">2026-11-26-0356.md</a>.</aside>
+      </li>
+    </ul>
+    <p>The full list is in <a href="https://github.com/digitalglobeby/gingham-bench#where-gingham-isnt-ahead-and-what-it-doesnt-do">the bench’s README</a>.</p>
+
+    <h2 id="why-the-stock-tables-fall-behind">Why the stock tables fall behind<a class="anchor" href="#why-the-stock-tables-fall-behind" aria-label="Link to this section">#</a></h2>
+    <p>The stock tables don’t have to be badly written for this to happen:</p>
+    <div class="ways">
+      <section class="way" aria-labelledby="way-typical">
+        <h3 id="way-typical">The typical way</h3>
+        <p>The app sorts again after every batch of changes, and the table reloads what’s in view. At hundreds of thousands of changes a second, that alone eats the main thread.</p>
+      </section>
+      <section class="way" aria-labelledby="way-tuned">
+        <h3 id="way-tuned">The tuned way</h3>
+        <p>It avoids the re-sorting, but every visible change still goes through AppKit’s views or cells on the main thread.</p>
+      </section>
+      <section class="way is-gingham" aria-labelledby="way-gingham">
+        <h3 id="way-gingham">Gingham does it differently</h3>
+        <ul class="tiles">
+          <li>It keeps the order live itself, touching only the rows that changed.</li>
+          <li>The GPU draws the table.</li>
+          <li>For huge data, sorting, search and totals run on all cores, off the main thread.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="not-only-fast">Not only fast<a class="anchor" href="#not-only-fast" aria-label="Link to this section">#</a></h2>
+    <p>A fast table that does nothing is easy. Gingham does what business apps need:</p>
+    <ul class="features">
+      <li><strong>Columns<span class="sr-only">:</span></strong> frozen at either edge, and column groups under a shared header.</li>
+      <li><strong>Summary row<span class="sr-only">:</span></strong> sums, averages, counts and formulas over other columns, such as ROI as a ratio of sums.</li>
+      <li><strong>Row grouping<span class="sr-only">:</span></strong> with subtotals, several levels deep.</li>
+      <li><strong>Search and filters<span class="sr-only">:</span></strong> that hide rows without touching your data source.</li>
+      <li><strong>Row identity<span class="sr-only">:</span></strong> the selection stays on the same records through sorts and reloads.</li>
+      <li><strong>Cell types<span class="sr-only">:</span></strong> tags, sparklines, progress bars, ratings, links, buttons, pictures and videos.</li>
+      <li class="span"><strong>Platform behaviour<span class="sr-only">:</span></strong> keyboard navigation, type select, copying to spreadsheets and VoiceOver, and right-to-left layout. On the iPad and iPhone: touch, the pointer and a hardware keyboard.</li>
+    </ul>
+    <p>The API mirrors NSTableView: the same data source, delegate, sort descriptors and notification names. On the Mac it also comes with an adapter for an existing <code>NSTableViewDataSource</code>. In SwiftUI on the Mac, <code>GHDataTable</code> works like <code>Table</code>:</p>
+    <div class="code">
+<pre><code><span class="t-type">GHDataTable</span>(campaigns, selection: <span class="t-key">$selection</span>) {
+    <span class="t-type">GHDataColumn</span>(<span class="t-str">"Name"</span>, value: <span class="t-key">\.name</span>)
+    <span class="t-type">GHDataColumn</span>(<span class="t-str">"Spend"</span>, value: <span class="t-key">\.spend</span>, format: <span class="t-mem">.currency</span>(code: <span class="t-str">"USD"</span>), summary: <span class="t-mem">.aggregate</span>(<span class="t-mem">.sum</span>))
+}</code></pre>
+    </div>
+
+    <h2 id="a-side-quest">A side quest: sorting text like Finder, without ICU<a class="anchor" href="#a-side-quest" aria-label="Link to this section">#</a></h2>
+    <p>People expect text sorted the way Finder sorts it. In Swift that means <code>localizedStandardCompare</code>, and calling it millions of times is slow.</p>
+    <p>Gingham sorts text by its own keys instead, made for the user’s language and checked against Foundation’s order. They cover:</p>
+    <ul class="scripts">
+      <li><span class="glyph" lang="de" aria-hidden="true">Ää</span><span class="name">Every European language</span></li>
+      <li><span class="glyph" lang="ru" aria-hidden="true">Ёё</span><span class="name">Cyrillic</span></li>
+      <li><span class="glyph" lang="el" aria-hidden="true">Ωλ</span><span class="name">Greek</span></li>
+      <li><span class="glyph" lang="he" aria-hidden="true">אב</span><span class="name">Hebrew</span></li>
+      <li><span class="glyph" lang="ar" aria-hidden="true">عر</span><span class="name">Arabic</span></li>
+      <li><span class="glyph" lang="hi" aria-hidden="true">कख</span><span class="name">Devanagari</span></li>
+      <li><span class="glyph" lang="ja" aria-hidden="true">かナ</span><span class="name">Kana</span></li>
+      <li><span class="glyph" lang="zh" aria-hidden="true">漢字</span><span class="name">Han</span></li>
+      <li><span class="glyph" lang="ko" aria-hidden="true">한글</span><span class="name">Hangul</span></li>
+    </ul>
+    <p>A million texts sort in about 0.2 seconds in the background, in <code>localizedStandardCompare</code>’s order: checked against Foundation on millions of pairs in 26 languages. Where Foundation’s own comparison contradicts itself (some capitals with Ё, for one), Gingham keeps one consistent order. An optional ICU module covers Thai and the trickier Chinese cases.</p>
+
+    <h2 id="a-real-app-on-top-of-it">A real app on top of it<a class="anchor" href="#a-real-app-on-top-of-it" aria-label="Link to this section">#</a></h2>
+    <p><a href="https://apps.apple.com/app/id6832011031">Granule for ClickHouse</a> is a free ClickHouse client for the Mac, iPad and iPhone, built on Gingham, and its <a href="https://github.com/d-polikhranidi/Granule">source is open</a>. Results of tens of millions of rows scroll, sort and search without freezing.</p>
+    <figure class="shots wide">
+      <picture class="mac">
+        <source type="image/avif" srcset="media/granule-mac-900.avif 900w, media/granule-mac-1500.avif 1500w" sizes="(min-width: 75rem) 59rem, calc(100vw - 40px)">
+        <img src="media/granule-mac-1500.webp" srcset="media/granule-mac-900.webp 900w, media/granule-mac-1500.webp 1500w" sizes="(min-width: 75rem) 59rem, calc(100vw - 40px)"
+          width="1500" height="938" loading="lazy" decoding="async"
+          alt="Granule on the Mac: a SQL query over a table of property sales, and its result of 1,000,000 rows in a Gingham table, with prices drawn as bars and their total in the summary row.">
+      </picture>
+      <picture class="phone">
+        <source type="image/avif" srcset="media/granule-iphone-300.avif 300w, media/granule-iphone-520.avif 520w" sizes="(min-width: 40rem) 13rem, 46vw">
+        <img src="media/granule-iphone-520.webp" srcset="media/granule-iphone-300.webp 300w, media/granule-iphone-520.webp 520w" sizes="(min-width: 40rem) 13rem, 46vw"
+          width="520" height="1130" loading="lazy" decoding="async"
+          alt="Granule on the iPhone: the same kind of query with its result of 200,000 rows and the total under it.">
+      </picture>
+      <figcaption>Granule on the Mac, with a result of 1,000,000 rows, and on the iPhone, with 200,000. App Store screenshots.</figcaption>
+    </figure>
+
+    <h2 id="try-it">Try it<a class="anchor" href="#try-it" aria-label="Link to this section">#</a></h2>
+    <div class="code code-line">
+<pre><code><span class="t-mem">.package</span>(url: <span class="t-str">"https://github.com/digitalglobeby/Gingham"</span>, from: <span class="t-str">"1.2.1"</span>)</code></pre>
+    </div>
+    <ul class="tiles">
+      <li><strong>Requirements:</strong> macOS 14+ on Apple silicon (like macOS 27, no Intel); iOS and iPadOS 17+; Swift 6.2, Xcode 26.</li>
+      <li><strong>Free for any use, commercial too, up to 10,000 rows a table.</strong> Open-source apps get a key for free, and there’s a 30-day trial key with every row.</li>
+      <li><strong>More rows</strong> need a license key, per developer, covering a whole major version (all of 1.x); apps shipped with it stay licensed, no subscription and no runtime fees:
+        <ul>
+          <li><strong>Indie</strong>, $199: a solo developer or a company with less than $250,000 a year in revenue;</li>
+          <li><strong>Business</strong>, $599;</li>
+          <li><strong>Enterprise</strong>, by agreement: priority support and the source in escrow.</li>
+        </ul>
+      </li>
+    </ul>
+    <dl class="links">
+      <div><dt>Docs</dt><dd><a href="https://digitalglobeby.github.io/Gingham/docs/">digitalglobeby.github.io/Gingham/docs</a></dd></div>
+      <div><dt>Package and issues</dt><dd><a href="https://github.com/digitalglobeby/Gingham">github.com/digitalglobeby/Gingham</a></dd></div>
+      <div><dt>Bench</dt><dd><a href="https://github.com/digitalglobeby/gingham-bench">github.com/digitalglobeby/gingham-bench</a></dd></div>
+    </dl>
+
+    <aside class="ask" aria-label="Send me your case">
+      <p>If your app has a table that stutters, send me the case, and I’ll tell you honestly whether Gingham fits.</p>
+      <div class="ask-actions">
+        <a class="btn btn-primary" href="mailto:d.polikhranidi+gingham@gmail.com">d.polikhranidi+gingham<wbr>@gmail.com</a>
+        <a class="btn btn-secondary" href="https://t.me/d_polikhranidi" target="_blank" rel="noopener">Telegram: @d_polikhranidi <span class="arrow" aria-hidden="true">↗</span></a>
+      </div>
+      <span class="sig">Dalis Polikhranidi</span>
+    </aside>
+  </div>
+</article>
+
+<section class="pricing container" id="pricing" aria-labelledby="pricing-title">
+  <h2 id="pricing-title">Pricing</h2>
+  <p class="intro">A key is per developer and per major version, with no subscription and no runtime fees.</p>
+
+  <div class="free">
+    <div>
+      <h3>Free up to 10,000 rows a table</h3>
+      <p>For any use, commercial too: a personal project, an app you sell, a free app of a business or an internal tool. No key, no sign-up, nothing to pay. A table with more rows shows the first 10,000 and a notice under them.</p>
+    </div>
+    <ul class="tiles">
+      <li><strong>Open-source apps</strong> get a key for free: open source as a whole, under a license the OSI approves, and published.</li>
+      <li><strong>Trial:</strong> a key that shows every row for 30 days.</li>
+    </ul>
+  </div>
+
+  <ul class="plans">
+    <li class="plan">
+      <h3>Indie</h3>
+      <p class="price"><span class="amount">$199</span><span class="per">per developer</span></p>
+      <p class="for">A solo developer, or a company with less than $250,000 a year in revenue.</p>
+    </li>
+    <li class="plan">
+      <h3>Business</h3>
+      <p class="price"><span class="amount">$599</span><span class="per">per developer</span></p>
+      <p class="for">Any company.</p>
+    </li>
+    <li class="plan">
+      <h3>Enterprise</h3>
+      <p class="price"><span class="amount is-word">By agreement</span></p>
+      <p class="for">Priority support and the source in escrow, released if Gingham is no longer maintained.</p>
+    </li>
+  </ul>
+
+  <ul class="tiles license-terms">
+    <li><strong>Per developer.</strong> Everyone who writes or debugs code that uses Gingham in the licensed apps needs a key; build machines and testers don’t.</li>
+    <li><strong>Per major version.</strong> A key for 1.x works with 1.0, 1.1 and every other 1.x release, for as long as you use them. Apps you ship with it stay licensed: you can keep selling and updating them without paying again. A later major version (2.x) needs a new key.</li>
+    <li><strong>Per app.</strong> A key names its apps’ bundle identifiers, or a prefix such as <code>com.example.*</code>. It’s checked on the device, without the network.</li>
+    <li><strong>Register it once,</strong> at launch, before a table shows rows: <code>GHLicense.register(…)</code>. Without a key, Gingham says so in the console when a table first comes near the limit (8,000 rows), so you notice it while developing.</li>
+  </ul>
+
+  <p class="contact">If you’re interested, write to me: <a href="mailto:d.polikhranidi+gingham@gmail.com">d.polikhranidi+gingham@gmail.com</a> or on Telegram, <a href="https://t.me/d_polikhranidi" target="_blank" rel="noopener">@d_polikhranidi</a>. The terms in full: <a href="https://github.com/digitalglobeby/Gingham/blob/main/LICENSING.md">LICENSING.md</a>.</p>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="about">Gingham is a Swift table view for AppKit, UIKit and SwiftUI on the Mac, iPad and iPhone: an NSTableView alternative with the same API, drawn by the GPU.</p>
+    <nav class="footer-nav" aria-label="Elsewhere">
+      <a href="https://digitalglobeby.github.io/Gingham/docs/">Docs</a>
+      <a href="https://github.com/digitalglobeby/Gingham">GitHub (package)</a>
+      <a href="https://github.com/digitalglobeby/gingham-bench">Bench</a>
+      <a href="https://apps.apple.com/app/id6832011031">Granule</a>
+      <a href="mailto:d.polikhranidi+gingham@gmail.com">d.polikhranidi+gingham@gmail.com</a>
+      <a href="https://t.me/d_polikhranidi" target="_blank" rel="noopener">Telegram</a>
+    </nav>
+    <p class="legal">© 2026 Digital Globe (Dalis Polikhranidi). This page sets no cookies and loads nothing from other sites.</p>
+  </div>
+</footer>
+<script>(()=>{const v=document.getElementById('film');const c=[...document.querySelectorAll('.chapters li[data-t]')];const t=c.map(li=>+li.dataset.t);if(!v)return;c.forEach((li,i)=>{const b=document.createElement('button');b.className='ch';b.append(...li.childNodes);b.onclick=()=>{v.currentTime=t[i];v.play().catch(()=>{});};li.append(b);});v.ontimeupdate=()=>c.forEach((li,i)=>{const n=v.currentTime-t[i];const d=(t[i+1]??v.duration)-t[i];li.style.setProperty('--p',Math.min(1,Math.max(0,n/d)));li.classList.toggle('on',n>=0&&n<d);});})();</script>
+</body>
+</html>

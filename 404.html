@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found · Gingham</title>
+<script>
+  // The documentation moved from /Gingham/documentation/ to /Gingham/docs/documentation/
+  // (2026-11-26): old links of pages that have no redirect of their own land here.
+  (function () {
+    var path = location.pathname;
+    var old = "/Gingham/documentation/";
+    if (path.toLowerCase().indexOf(old.toLowerCase()) === 0) {
+      location.replace("/Gingham/docs/documentation/" + path.slice(old.length) + location.search + location.hash);
+    }
+  })();
+</script>
+<style>
+  body { font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; margin: 0; min-height: 100vh;
+         display: grid; place-items: center; background: #0F0E31; color: #ECEBFF; }
+  main { max-width: 32rem; padding: 2rem; text-align: center; }
+  a { color: #3FD8FF; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Not found</h1>
+  <p>There's no page here. See <a href="/Gingham/">Gingham</a> or <a href="/Gingham/docs/documentation/gingham/">its documentation</a>.</p>
+</main>
+</body>
+</html>
